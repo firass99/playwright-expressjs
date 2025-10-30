@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interface de tests Playwright</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎭</text></svg>" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        .test-output {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+        }
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        progress {
+            flex: 1;
+            height: 20px;
+            border-radius: 10px;
+        }
+        .logs-container {
+            background: #1f2937;
+            color: #10b981;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <span class="text-4xl">🎭</span>
+                    <h1 class="text-3xl font-bold text-gray-800">Interface de tests Playwright</h1>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div id="status-indicator" class="w-3 h-3 rounded-full bg-gray-400"></div>
+                    <span id="status-text" class="text-sm text-gray-600">Prêt</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tests Section -->
+        <section id="tests-section" class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i data-lucide="list-checks" class="w-5 h-5 mr-2"></i>
+                Tests disponibles
+            </h2>
+            
+            <div class="flex flex-wrap gap-3 mb-4">
+                <button id="run-all-btn" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 flex items-center">
+                    <i data-lucide="play" class="w-4 h-4 mr-2"></i>
+                    Lancer tous les tests
+                </button>
+                <button id="run-selected-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                    <i data-lucide="play-circle" class="w-4 h-4 mr-2"></i>
+                    Lancer les tests sélectionnés
+                </button>
+                <button id="select-all-btn" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 flex items-center">
+                    <i data-lucide="check-square" class="w-4 h-4 mr-2"></i>
+                    Tout sélectionner
+                </button>
+                <button id="deselect-all-btn" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 flex items-center">
+                    <i data-lucide="square" class="w-4 h-4 mr-2"></i>
+                    Tout désélectionner
+                </button>
+                <button id="refresh-tests-btn" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 flex items-center">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i>
+                    Actualiser
+                </button>
+                <button id="view-history-btn" class="bg-yellow-600 text-white px-4 py-2 rounded-md hover:bg-yellow-700 flex items-center">
+                    <i data-lucide="history" class="w-4 h-4 mr-2"></i>
+                    📜 Historique
+                </button>
+                <button id="stop-tests-btn" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <i data-lucide="square" class="w-4 h-4 mr-2"></i>
+                    ⏹️ Arrêter les tests
+                </button>
+                
+                <select id="browser-select" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="chromium">🌐 Chromium</option>
+                    <option value="chromium-login">🔐 Chromium (Login sans auth)</option>
+                    <option value="firefox">🦊 Firefox</option>
+                    <option value="webkit">🧭 WebKit</option>
+                    <option value="all">🔄 Tous les navigateurs</option>
+                </select>
+            </div>
+            
+            <div class="table-container">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3">
+                                <input type="checkbox" id="select-all-checkbox" class="w-4 h-4 text-blue-600">
+                            </th>
+                            <th class="px-6 py-3">Nom du test</th>
+                            <th class="px-6 py-3">Fichier</th>
+                            <th class="px-6 py-3">Description</th>
+                            <th class="px-6 py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tests-list" class="bg-white divide-y divide-gray-200">
+                        <!-- Tests will be loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section id="progress-section" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i data-lucide="activity" class="w-5 h-5 mr-2"></i>
+                Progression
+            </h2>
+            <div class="progress-container">
+                <progress id="progress-bar" class="flex-1" max="100" value="0"></progress>
+                <span id="progress-text" class="text-sm font-medium">0%</span>
+            </div>
+            <div id="currently-running" class="mb-4 text-sm text-gray-600"></div>
+            <div id="execution-logs" class="logs-container"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="results-section" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i data-lucide="bar-chart-3" class="w-5 h-5 mr-2"></i>
+                Résultats
+            </h2>
+            <div class="flex flex-wrap gap-4 mb-4 text-sm">
+                <span id="passed-count" class="px-3 py-1 bg-green-100 text-green-800 rounded-full">0 passés</span>
+                <span id="failed-count" class="px-3 py-1 bg-red-100 text-red-800 rounded-full">0 échoués</span>
+                <span id="skipped-count" class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full">0 ignorés</span>
+                <span id="total-count" class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full">0 total</span>
+                <span id="duration" class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full">Durée: 0ms</span>
+            </div>
+            <div class="table-container">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3">Statut</th>
+                            <th class="px-6 py-3">Nom du test</th>
+                            <th class="px-6 py-3">Fichier</th>
+                            <th class="px-6 py-3">Description</th>
+                            <th class="px-6 py-3">Durée</th>
+                            <th class="px-6 py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-list" class="bg-white divide-y divide-gray-200">
+                        <!-- Results will be loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Trace Section -->
+        <section id="trace-section" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i data-lucide="eye" class="w-5 h-5 mr-2"></i>
+                    Trace Viewer
+                </h2>
+                <div class="flex gap-2">
+                    <button id="open-trace-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                        Ouvrir dans un nouvel onglet
+                    </button>
+                    <button id="close-trace-btn" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+            <div class="border rounded-lg overflow-hidden">
+                <iframe id="trace-viewer" width="100%" height="600px" frameborder="0"></iframe>
+            </div>
+        </section>
+
+
+        <!-- History Section -->
+        <section id="history-section" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i data-lucide="history" class="w-5 h-5 mr-2"></i>
+                    Historique des exécutions
+                </h2>
+                <button id="close-history-btn" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700">
+                    Fermer
+                </button>
+            </div>
+            <div id="history-container">
+                <!-- History will be loaded dynamically -->
+            </div>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
