@@ -132,8 +132,8 @@
   },
   "suites": [
     {
-      "title": "test-2.spec.ts",
-      "file": "test-2.spec.ts",
+      "title": "test-1.spec.ts",
+      "file": "test-1.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
@@ -150,15 +150,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 0,
+                  "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1104,
+                  "duration": 638,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2025-10-30T07:18:59.611Z",
+                  "startTime": "2025-11-04T15:29:23.421Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -166,8 +166,8 @@
               "status": "expected"
             }
           ],
-          "id": "b0639a757ff76b21cdba-ef10cfa7ec7e1428db71",
-          "file": "test-2.spec.ts",
+          "id": "492d4a3e7e76c4aacf4a-34ab2a399aed0b8eb826",
+          "file": "test-1.spec.ts",
           "line": 3,
           "column": 5
         }
@@ -176,8 +176,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2025-10-30T07:18:55.760Z",
-    "duration": 5737.865999999922,
+    "startTime": "2025-11-04T15:29:21.297Z",
+    "duration": 3269.4290000000037,
     "expected": 1,
     "skipped": 0,
     "unexpected": 0,
